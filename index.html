@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suitcase Template Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #f5f3ef;
+    color: #333;
+  }
+
+  #app { max-width: 1100px; margin: 0 auto; padding: 20px; }
+
+  header { margin-bottom: 16px; }
+  header h1 { font-size: 22px; font-weight: 700; color: #222; }
+  header p { font-size: 13px; color: #888; margin-top: 2px; }
+
+  /* --- Controls --- */
+  #controls {
+    background: #fff;
+    border: 1px solid #e0ddd8;
+    border-radius: 10px;
+    padding: 18px 24px;
+    display: flex;
+    gap: 24px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .slider-group { display: flex; flex-direction: column; gap: 5px; }
+  .slider-group label { font-size: 13px; font-weight: 600; color: #555; }
+  .slider-group input[type="range"] { width: 150px; accent-color: #7c6f5b; }
+  .slider-group .val { font-size: 20px; font-weight: 700; color: #3a3329; }
+  .slider-group .unit { font-size: 12px; font-weight: 400; color: #999; }
+
+  #info {
+    font-size: 13px; color: #777; line-height: 1.7;
+    flex: 1; min-width: 180px;
+  }
+  #info strong { color: #444; }
+
+  #downloadBtn {
+    padding: 10px 28px;
+    background: #4a6741;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #downloadBtn:hover { background: #3b5534; }
+
+  /* --- Legend --- */
+  #legend {
+    display: flex; gap: 18px; flex-wrap: wrap;
+    font-size: 11px; color: #999; margin-bottom: 14px; padding: 0 4px;
+  }
+  #legend span { display: flex; align-items: center; gap: 5px; }
+  .swatch { display: inline-block; width: 22px; height: 3px; border-radius: 1px; }
+
+  /* --- Preview --- */
+  #preview {
+    background: #fff;
+    border: 1px solid #e0ddd8;
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  #preview svg {
+    max-width: 100%;
+    max-height: 62vh;
+  }
+
+  /* --- Assembly notes --- */
+  #assembly {
+    font-size: 12px;
+    color: #999;
+    line-height: 1.8;
+    padding: 0 4px;
+  }
+  #assembly strong { color: #777; }
+  #assembly .step { color: #666; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <h1>Suitcase Template Generator</h1>
+    <p>Two open-top trays that hinge at the back and latch at the front. Download as a full-size PDF.</p>
+  </header>
+
+  <div id="controls">
+    <div class="slider-group">
+      <label for="w-slider">Width</label>
+      <span class="val"><span id="w-val">25</span> <span class="unit">cm</span></span>
+      <input type="range" id="w-slider" min="15" max="40" value="25" step="0.5">
+    </div>
+    <div class="slider-group">
+      <label for="h-slider">Height</label>
+      <span class="val"><span id="h-val">18</span> <span class="unit">cm</span></span>
+      <input type="range" id="h-slider" min="10" max="30" value="18" step="0.5">
+    </div>
+    <div class="slider-group">
+      <label for="bd-slider">Body depth</label>
+      <span class="val"><span id="bd-val">5</span> <span class="unit">cm</span></span>
+      <input type="range" id="bd-slider" min="3" max="12" value="5" step="0.5">
+    </div>
+    <div class="slider-group">
+      <label for="ld-slider">Lid depth</label>
+      <span class="val"><span id="ld-val">3</span> <span class="unit">cm</span></span>
+      <input type="range" id="ld-slider" min="2" max="8" value="3" step="0.5">
+    </div>
+    <div id="info"></div>
+    <button id="downloadBtn">Download PDF</button>
+  </div>
+
+  <div id="legend">
+    <span><span class="swatch" style="background:#222"></span> Cut</span>
+    <span><span class="swatch" style="background:#aaa;border-top:1.5px dashed #aaa;height:0"></span> Fold</span>
+    <span><span class="swatch" style="background:#5b8a5a"></span> Hinge edge</span>
+    <span><span class="swatch" style="background:#c47a3a"></span> Latch edge</span>
+  </div>
+
+  <div id="preview"></div>
+
+  <div id="assembly">
+    <strong>Assembly:</strong><br>
+    <span class="step">1.</span> Cut out both pieces along <span style="border-bottom:1.5px solid #333;padding-bottom:1px">solid lines</span>. Separate body from lid.<br>
+    <span class="step">2.</span> Score &amp; fold walls up along <span style="border-bottom:1.5px dashed #999;padding-bottom:1px">dashed lines</span>.<br>
+    <span class="step">3.</span> Glue corner tabs inside each tray.<br>
+    <span class="step">4.</span> Connect body &amp; lid at the <span style="color:#5b8a5a;font-weight:600">green</span> back edges with tape or fabric (hinge).<br>
+    <span class="step">5.</span> Mount 3D-printed latch at the <span style="color:#c47a3a;font-weight:600">orange</span> front edges.
+  </div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ */
+/*  Constants                                                          */
+/* ------------------------------------------------------------------ */
+const TAB   = 1.5;
+const TAPER = TAB * 0.7;
+const PAD   = 0.5;
+const GAP   = 3;
+
+/* ------------------------------------------------------------------ */
+/*  DOM refs                                                           */
+/* ------------------------------------------------------------------ */
+const wSlider  = document.getElementById('w-slider');
+const hSlider  = document.getElementById('h-slider');
+const bdSlider = document.getElementById('bd-slider');
+const ldSlider = document.getElementById('ld-slider');
+const wVal     = document.getElementById('w-val');
+const hVal     = document.getElementById('h-val');
+const bdVal    = document.getElementById('bd-val');
+const ldVal    = document.getElementById('ld-val');
+const infoEl   = document.getElementById('info');
+const previewEl = document.getElementById('preview');
+
+/* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/*  Main update                                                        */
+/* ------------------------------------------------------------------ */
+function update() {
+  const w  = +wSlider.value;
+  const h  = +hSlider.value;
+  const bd = +bdSlider.value;
+  const ld = +ldSlider.value;
+
+  wVal.textContent  = w;
+  hVal.textContent  = h;
+  bdVal.textContent = bd;
+  ldVal.textContent = ld;
+
+  const bodyNetW = 2 * bd + w;
+  const bodyNetH = 2 * bd + h;
+  const lidNetW  = 2 * ld + w;
+  const lidNetH  = 2 * ld + h;
+  const maxNetW  = Math.max(bodyNetW, lidNetW);
+  const lidY     = bodyNetH + GAP;
+  const totalH   = bodyNetH + GAP + lidNetH;
+
+  const bodyX = (maxNetW - bodyNetW) / 2;
+  const lidX  = (maxNetW - lidNetW)  / 2;
+
+  const minX = -PAD;
+  const minY = -PAD;
+  const svgW = maxNetW + 2 * PAD;
+  const svgH = totalH  + 2 * PAD;
+
+  // info
+  infoEl.innerHTML =
+    `<strong>Closed:</strong> ${w} &times; ${h} &times; ${(bd+ld).toFixed(1)} cm<br>` +
+    `<strong>Body net:</strong> ${bodyNetW.toFixed(1)} &times; ${bodyNetH.toFixed(1)} cm<br>` +
+    `<strong>Lid net:</strong> ${lidNetW.toFixed(1)} &times; ${lidNetH.toFixed(1)} cm<br>` +
+    `<strong>Full image:</strong> ${svgW.toFixed(1)} &times; ${svgH.toFixed(1)} cm`;
+
+  // build content
+  let content = '';
+  content += buildTray(bodyX, 0,    w, h, bd, 'BODY');
+  content += buildTray(lidX,  lidY, w, h, ld, 'LID');
+  content += buildSeparator(maxNetW, bodyNetH, GAP);
+
+  // preview
+  previewEl.innerHTML =
+    `<svg viewBox="${minX} ${minY} ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">${content}</svg>`;
+
+}
+
+/* ------------------------------------------------------------------ */
+/*  Build one open-top tray                                            */
+/* ------------------------------------------------------------------ */
+function buildTray(x0, y0, w, h, depth, label) {
+  const d = depth, T = TAB, tp = TAPER;
+  let s = '';
+
+  /* 5 panels (open top) */
+  const panels = [
+    { x: x0+d,   y: y0,     pw: w, ph: d, name: 'BACK'  },
+    { x: x0,     y: y0+d,   pw: d, ph: h, name: 'LEFT'  },
+    { x: x0+d,   y: y0+d,   pw: w, ph: h, name: label   },
+    { x: x0+d+w, y: y0+d,   pw: d, ph: h, name: 'RIGHT' },
+    { x: x0+d,   y: y0+d+h, pw: w, ph: d, name: 'FRONT' },
+  ];
+  for (const p of panels) {
+    s += `<rect x="${p.x}" y="${p.y}" width="${p.pw}" height="${p.ph}" fill="#f0ebe3" stroke="none"/>`;
+  }
+
+  /* 4 corner glue tabs */
+  const tabs = [
+    { pts:[[x0+d,y0],[x0+d,y0+d],[x0+d-T,y0+d-tp],[x0+d-T,y0+tp]],
+      cx:x0+d-T/2, cy:y0+d/2 },
+    { pts:[[x0+d+w,y0],[x0+d+w+T,y0+tp],[x0+d+w+T,y0+d-tp],[x0+d+w,y0+d]],
+      cx:x0+d+w+T/2, cy:y0+d/2 },
+    { pts:[[x0+d,y0+d+h],[x0+d,y0+2*d+h],[x0+d-T,y0+2*d+h-tp],[x0+d-T,y0+d+h+tp]],
+      cx:x0+d-T/2, cy:y0+d+h+d/2 },
+    { pts:[[x0+d+w,y0+d+h],[x0+d+w+T,y0+d+h+tp],[x0+d+w+T,y0+2*d+h-tp],[x0+d+w,y0+2*d+h]],
+      cx:x0+d+w+T/2, cy:y0+d+h+d/2 },
+  ];
+  for (const t of tabs) {
+    s += `<polygon points="${poly(t.pts)}" fill="#e8e2d6" stroke="none"/>`;
+  }
+
+  /* outer boundary (cut line) — 20 vertices */
+  const b = [
+    [x0+d, y0],
+    [x0+d+w, y0],
+    [x0+d+w+T, y0+tp], [x0+d+w+T, y0+d-tp],
+    [x0+d+w, y0+d],
+    [x0+2*d+w, y0+d],
+    [x0+2*d+w, y0+d+h],
+    [x0+d+w, y0+d+h],
+    [x0+d+w+T, y0+d+h+tp], [x0+d+w+T, y0+2*d+h-tp],
+    [x0+d+w, y0+2*d+h],
+    [x0+d, y0+2*d+h],
+    [x0+d-T, y0+2*d+h-tp], [x0+d-T, y0+d+h+tp],
+    [x0+d, y0+d+h],
+    [x0, y0+d+h],
+    [x0, y0+d],
+    [x0+d, y0+d],
+    [x0+d-T, y0+d-tp], [x0+d-T, y0+tp],
+  ];
+  s += `<polygon points="${poly(b)}" fill="none" stroke="#222" stroke-width="0.05" stroke-linejoin="round"/>`;
+
+  /* fold lines (dashed) */
+  const folds = [
+    [[x0+d, y0+d],[x0+d+w, y0+d]],
+    [[x0+d, y0+d],[x0+d, y0+d+h]],
+    [[x0+d+w, y0+d],[x0+d+w, y0+d+h]],
+    [[x0+d, y0+d+h],[x0+d+w, y0+d+h]],
+    [[x0+d, y0],[x0+d, y0+d]],
+    [[x0+d+w, y0],[x0+d+w, y0+d]],
+    [[x0+d, y0+d+h],[x0+d, y0+2*d+h]],
+    [[x0+d+w, y0+d+h],[x0+d+w, y0+2*d+h]],
+  ];
+  for (const [a, ab] of folds) {
+    s += `<line x1="${a[0]}" y1="${a[1]}" x2="${ab[0]}" y2="${ab[1]}" stroke="#aaa" stroke-width="0.04" stroke-dasharray="0.4,0.25"/>`;
+  }
+
+  /* hinge edge — green (back wall free edge) */
+  s += `<line x1="${x0+d}" y1="${y0}" x2="${x0+d+w}" y2="${y0}" stroke="#5b8a5a" stroke-width="0.12" stroke-linecap="round"/>`;
+  s += `<text x="${x0+d+w/2}" y="${y0+0.7}" text-anchor="middle" font-family="sans-serif" font-size="0.55" fill="#5b8a5a" font-weight="600">HINGE</text>`;
+
+  /* latch edge — orange (front wall free edge) */
+  s += `<line x1="${x0+d}" y1="${y0+2*d+h}" x2="${x0+d+w}" y2="${y0+2*d+h}" stroke="#c47a3a" stroke-width="0.12" stroke-linecap="round"/>`;
+  s += `<text x="${x0+d+w/2}" y="${y0+2*d+h-0.45}" text-anchor="middle" font-family="sans-serif" font-size="0.55" fill="#c47a3a" font-weight="600">LATCH</text>`;
+
+  /* panel labels */
+  for (const p of panels) {
+    const cx = p.x + p.pw / 2;
+    const cy = p.y + p.ph / 2;
+    const fs = Math.min(p.pw, p.ph) * 0.18;
+    s += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="${Math.max(fs, 0.7).toFixed(2)}" fill="#cbc3b5" font-weight="700">${p.name}</text>`;
+  }
+
+  /* tab "glue" labels */
+  for (const t of tabs) {
+    s += `<text x="${t.cx}" y="${t.cy}" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="0.4" fill="#c5bfb3">glue</text>`;
+  }
+
+  return s;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Separator between body & lid                                       */
+/* ------------------------------------------------------------------ */
+function buildSeparator(maxW, bodyH, gap) {
+  const y = bodyH + gap / 2;
+  let s = '';
+  s += `<line x1="0" y1="${y}" x2="${maxW}" y2="${y}" stroke="#d0ccc4" stroke-width="0.03" stroke-dasharray="0.6,0.35"/>`;
+  s += `<text x="${maxW/2}" y="${y-0.35}" text-anchor="middle" font-family="sans-serif" font-size="0.5" fill="#c8c3ba" letter-spacing="0.15">&#9986; separate here &#9986;</text>`;
+  return s;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                            */
+/* ------------------------------------------------------------------ */
+function poly(pts) {
+  return pts.map(p => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(' ');
+}
+
+/* ------------------------------------------------------------------ */
+/*  PDF helpers                                                        */
+/* ------------------------------------------------------------------ */
+const CM2PT = 72 / 2.54;
+
+function pdfFillPoly(pdf, pts) {
+  const d = [];
+  for (let i = 1; i < pts.length; i++)
+    d.push([pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]]);
+  pdf.lines(d, pts[0][0], pts[0][1], [1,1], 'F', true);
+}
+
+function pdfStrokePoly(pdf, pts) {
+  const d = [];
+  for (let i = 1; i < pts.length; i++)
+    d.push([pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]]);
+  pdf.lines(d, pts[0][0], pts[0][1], [1,1], 'S', true);
+}
+
+function pdfDash(pdf, dashCm) {
+  const k = pdf.internal.scaleFactor;
+  if (!dashCm || !dashCm.length) pdf.internal.write('[] 0 d');
+  else pdf.internal.write('[' + dashCm.map(v => (v*k).toFixed(2)).join(' ') + '] 0 d');
+}
+
+function pdfLineJoin(pdf, j) { pdf.internal.write(j + ' j'); } // 0 miter 1 round
+function pdfLineCap(pdf, c)  { pdf.internal.write(c + ' J'); } // 0 butt 1 round
+
+/* ------------------------------------------------------------------ */
+/*  Draw one tray into the PDF                                         */
+/* ------------------------------------------------------------------ */
+function drawTrayPDF(pdf, x0, y0, w, h, depth, label) {
+  const d = depth, T = TAB, tp = TAPER;
+
+  // panel fills
+  pdf.setFillColor(240, 235, 227);
+  for (const [rx,ry,rw,rh] of [
+    [x0+d, y0, w, d], [x0, y0+d, d, h], [x0+d, y0+d, w, h],
+    [x0+d+w, y0+d, d, h], [x0+d, y0+d+h, w, d],
+  ]) pdf.rect(rx, ry, rw, rh, 'F');
+
+  // tab fills
+  pdf.setFillColor(232, 226, 214);
+  const tabs = [
+    [[x0+d,y0],[x0+d,y0+d],[x0+d-T,y0+d-tp],[x0+d-T,y0+tp]],
+    [[x0+d+w,y0],[x0+d+w+T,y0+tp],[x0+d+w+T,y0+d-tp],[x0+d+w,y0+d]],
+    [[x0+d,y0+d+h],[x0+d,y0+2*d+h],[x0+d-T,y0+2*d+h-tp],[x0+d-T,y0+d+h+tp]],
+    [[x0+d+w,y0+d+h],[x0+d+w+T,y0+d+h+tp],[x0+d+w+T,y0+2*d+h-tp],[x0+d+w,y0+2*d+h]],
+  ];
+  for (const pts of tabs) pdfFillPoly(pdf, pts);
+
+  // outer boundary — solid cut line
+  pdfDash(pdf, []);
+  pdfLineJoin(pdf, 1);
+  pdf.setDrawColor(34, 34, 34);
+  pdf.setLineWidth(0.05);
+  pdfStrokePoly(pdf, [
+    [x0+d,y0],[x0+d+w,y0],
+    [x0+d+w+T,y0+tp],[x0+d+w+T,y0+d-tp],
+    [x0+d+w,y0+d],[x0+2*d+w,y0+d],[x0+2*d+w,y0+d+h],[x0+d+w,y0+d+h],
+    [x0+d+w+T,y0+d+h+tp],[x0+d+w+T,y0+2*d+h-tp],
+    [x0+d+w,y0+2*d+h],[x0+d,y0+2*d+h],
+    [x0+d-T,y0+2*d+h-tp],[x0+d-T,y0+d+h+tp],
+    [x0+d,y0+d+h],[x0,y0+d+h],[x0,y0+d],[x0+d,y0+d],
+    [x0+d-T,y0+d-tp],[x0+d-T,y0+tp],
+  ]);
+
+  // fold lines — dashed
+  pdf.setDrawColor(170, 170, 170);
+  pdf.setLineWidth(0.04);
+  pdfDash(pdf, [0.4, 0.25]);
+  for (const [[x1,y1],[x2,y2]] of [
+    [[x0+d,y0+d],[x0+d+w,y0+d]], [[x0+d,y0+d],[x0+d,y0+d+h]],
+    [[x0+d+w,y0+d],[x0+d+w,y0+d+h]], [[x0+d,y0+d+h],[x0+d+w,y0+d+h]],
+    [[x0+d,y0],[x0+d,y0+d]], [[x0+d+w,y0],[x0+d+w,y0+d]],
+    [[x0+d,y0+d+h],[x0+d,y0+2*d+h]], [[x0+d+w,y0+d+h],[x0+d+w,y0+2*d+h]],
+  ]) pdf.line(x1, y1, x2, y2);
+
+  // hinge — green
+  pdfDash(pdf, []);
+  pdfLineCap(pdf, 1);
+  pdf.setDrawColor(91, 138, 90);
+  pdf.setLineWidth(0.12);
+  pdf.line(x0+d, y0, x0+d+w, y0);
+
+  // latch — orange
+  pdf.setDrawColor(196, 122, 58);
+  pdf.line(x0+d, y0+2*d+h, x0+d+w, y0+2*d+h);
+  pdfLineCap(pdf, 0);
+
+  // panel labels
+  pdf.setFont('helvetica', 'bold');
+  pdf.setTextColor(203, 195, 181);
+  const panels = [
+    ['BACK',  x0+d+w/2,     y0+d/2,       Math.min(w,d)*0.18],
+    ['LEFT',  x0+d/2,       y0+d+h/2,     Math.min(d,h)*0.18],
+    [label,   x0+d+w/2,     y0+d+h/2,     Math.min(w,h)*0.18],
+    ['RIGHT', x0+d+w+d/2,   y0+d+h/2,     Math.min(d,h)*0.18],
+    ['FRONT', x0+d+w/2,     y0+d+h+d/2,   Math.min(w,d)*0.18],
+  ];
+  for (const [name, cx, cy, fs] of panels) {
+    pdf.setFontSize(Math.max(fs, 0.7) * CM2PT);
+    pdf.text(name, cx, cy, { align: 'center', baseline: 'middle' });
+  }
+
+  // hinge / latch text
+  pdf.setFontSize(0.55 * CM2PT);
+  pdf.setTextColor(91, 138, 90);
+  pdf.text('HINGE', x0+d+w/2, y0+0.7, { align: 'center', baseline: 'middle' });
+  pdf.setTextColor(196, 122, 58);
+  pdf.text('LATCH', x0+d+w/2, y0+2*d+h-0.45, { align: 'center', baseline: 'middle' });
+
+  // tab labels
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(0.4 * CM2PT);
+  pdf.setTextColor(197, 191, 179);
+  for (const [tx, ty] of [
+    [x0+d-T/2, y0+d/2], [x0+d+w+T/2, y0+d/2],
+    [x0+d-T/2, y0+d+h+d/2], [x0+d+w+T/2, y0+d+h+d/2],
+  ]) pdf.text('glue', tx, ty, { align: 'center', baseline: 'middle' });
+}
+
+/* ------------------------------------------------------------------ */
+/*  Download — vector PDF, ~30-50 KB                                   */
+/* ------------------------------------------------------------------ */
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const w  = +wSlider.value;
+  const h  = +hSlider.value;
+  const bd = +bdSlider.value;
+  const ld = +ldSlider.value;
+
+  const bodyNetW = 2*bd + w, bodyNetH = 2*bd + h;
+  const lidNetW  = 2*ld + w, lidNetH  = 2*ld + h;
+  const maxNetW  = Math.max(bodyNetW, lidNetW);
+  const lidY     = bodyNetH + GAP;
+  const totalH   = bodyNetH + GAP + lidNetH;
+  const bodyX    = (maxNetW - bodyNetW) / 2;
+  const lidX     = (maxNetW - lidNetW)  / 2;
+  const pgW      = maxNetW + 2*PAD;
+  const pgH      = totalH  + 2*PAD;
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({
+    orientation: pgW > pgH ? 'landscape' : 'portrait',
+    unit: 'cm',
+    format: [pgW, pgH],
+  });
+
+  drawTrayPDF(pdf, bodyX + PAD, PAD,        w, h, bd, 'BODY');
+  drawTrayPDF(pdf, lidX  + PAD, lidY + PAD, w, h, ld, 'LID');
+
+  // separator
+  const sepY = bodyNetH + GAP/2 + PAD;
+  pdfDash(pdf, [0.6, 0.35]);
+  pdf.setDrawColor(208, 204, 196);
+  pdf.setLineWidth(0.03);
+  pdf.line(PAD, sepY, maxNetW + PAD, sepY);
+  pdfDash(pdf, []);
+
+  pdf.save('suitcase-template.pdf');
+});
+
+/* ------------------------------------------------------------------ */
+/*  Wire up                                                            */
+/* ------------------------------------------------------------------ */
+wSlider.addEventListener('input', update);
+hSlider.addEventListener('input', update);
+bdSlider.addEventListener('input', update);
+ldSlider.addEventListener('input', update);
+update();
+</script>
+</body>
+</html>
